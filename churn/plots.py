@@ -112,3 +112,25 @@ def shap_customer(expl: pd.DataFrame, title: str, path: Path) -> None:
     _style(ax, title, "SHAP value (log-odds): orange raises the risk, blue lowers it", "")
     ax.grid(axis="y", alpha=0)
     save(fig, path)
+
+
+def segments(df: pd.DataFrame, labels, profiles: pd.DataFrame, silhouette: dict, path: Path):
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.5), gridspec_kw={"width_ratios": [1, 2]})
+    ks = list(silhouette)
+    ax1.plot(ks, list(silhouette.values()), marker="o", color=ACCENT)
+    best = max(silhouette, key=silhouette.get)
+    ax1.plot(best, silhouette[best], "o", ms=10, mfc="none", color=WARM)
+    _style(ax1, "Silhouette by k", "k (number of segments)", "Silhouette score")
+    for i, r in profiles.iterrows():
+        m = labels == i
+        ax2.scatter(
+            df.loc[m, "Tenure Months"],
+            df.loc[m, "Monthly Charges"],
+            s=6,
+            alpha=0.4,
+            color=PALETTE[i % len(PALETTE)],
+            label=f"{i}: {r['name']} ({r['churn_rate']:.0%} churn)",
+        )
+    _style(ax2, "Segments (training set)", "Tenure (months)", "Monthly charges (USD)")
+    ax2.legend(frameon=False, fontsize=9, markerscale=3, loc="upper left", bbox_to_anchor=(1, 1))
+    save(fig, path)

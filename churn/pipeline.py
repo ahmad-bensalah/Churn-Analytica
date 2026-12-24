@@ -166,12 +166,31 @@ def run(
 
     log.info("Fitting segments")
     seg_cfg = cfg["segments"]
-    train_rows = df.loc[X_train.index]
-    seg = segments.fit_segments(
-        features.add_features(train_rows), (seg_cfg["k_min"], seg_cfg["k_max"]), seed
+    train_rows = features.add_features(df.loc[X_train.index])
+    test_rows = features.add_features(df.loc[X_test.index])
+    seg = segments.fit_segments(train_rows, (seg_cfg["k_min"], seg_cfg["k_max"]), seed)
+    seg.profiles = segments.profile(train_rows, seg.kmeans.labels_, y_train)
+    seg_test = seg.predict(test_rows)
+    test_rate = pd.Series(np.asarray(y_test)).groupby(seg_test).agg(["mean", "size"])
+    seg.profiles["test_customers"] = test_rate["size"].reindex(seg.profiles.index).fillna(0)
+    seg.profiles["test_churn_rate"] = test_rate["mean"].reindex(seg.profiles.index)
+    metrics["segments"] = {
+        "features": segments.SEGMENT_FEATURES,
+        "k": seg.k,
+        "silhouette": {str(k): v for k, v in seg.silhouette.items()},
+        "profiles": {
+            str(i): {k: (v.item() if hasattr(v, "item") else v) for k, v in row.items()}
+            for i, row in seg.profiles.iterrows()
+        },
+    }
+    plots.segments(
+        train_rows, seg.kmeans.labels_, seg.profiles, seg.silhouette, figures / "segments.png"
     )
-    metrics["segments"] = {"k": seg.k, "silhouette": {str(k): v for k, v in seg.silhouette.items()}}
+    write_segments(seg, reports / "segments.md")
     joblib.dump(seg, artifacts / "segments.joblib")
+    pd.DataFrame(
+        {io.KEY: id_test.values, "churn": y_test.values, "proba": proba, "segment": seg_test}
+    ).to_csv(artifacts / "test_predictions.csv", index=False)
 
     (reports / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
     log.info("Wrote %s", reports / "metrics.json")
@@ -195,5 +214,29 @@ def write_rules(rules: list[dict], rcfg: dict, base_rate: float, path: Path) -> 
         lines.append(
             f"| IF {r['rule']} | {r['train_customers']} | {r['train_churn_rate']:.1%} "
             f"| {r['test_customers']} | {test_rate} |"
+        )
+    path.write_text("\n".join(lines) + "\n")
+
+
+def write_segments(seg, path: Path) -> None:
+    p = seg.profiles
+    lines = [
+        "# Customer segments",
+        "",
+        f"K-Means on {', '.join(segments.SEGMENT_FEATURES)}, standardised, fitted on the "
+        f"training set. k = {seg.k} has the highest silhouette score "
+        f"({seg.silhouette[seg.k]:.3f}) among k = {min(seg.silhouette)} to {max(seg.silhouette)}.",
+        "",
+        "| k | " + " | ".join(str(k) for k in seg.silhouette) + " |",
+        "|---|" + "---|" * len(seg.silhouette),
+        "| silhouette | " + " | ".join(f"{v:.3f}" for v in seg.silhouette.values()) + " |",
+        "",
+        "| Segment | Customers (train) | Churn (train) | Churn (test) | Description | Action |",
+        "|---|---|---|---|---|---|",
+    ]
+    for i, r in p.iterrows():
+        lines.append(
+            f"| {i}: {r['name']} | {r['customers']} | {r['churn_rate']:.1%} "
+            f"| {r['test_churn_rate']:.1%} | {r['description']} | {r['action']} |"
         )
     path.write_text("\n".join(lines) + "\n")

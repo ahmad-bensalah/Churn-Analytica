@@ -150,7 +150,7 @@
     "random_forest": {
       "roc_auc": 0.8518942640882479,
       "pr_auc": 0.6586807240009579,
-      "brier": 0.13340306781867162,
+      "brier": 0.1334030678186716,
       "precision": 0.48568019093078757,
       "recall": 0.8715203426124197,
       "contacted_share": 0.47586598523566154,
@@ -360,15 +360,68 @@
     ]
   },
   "segments": {
-    "k": 2,
+    "features": [
+      "Tenure Months",
+      "Monthly Charges",
+      "N Services",
+      "Contract Months"
+    ],
+    "k": 3,
     "silhouette": {
-      "2": 0.4201507559601136,
-      "3": 0.3975808172153578,
-      "4": 0.4036205569327477,
-      "5": 0.3620815253091648,
-      "6": 0.3699649867560766,
-      "7": 0.38426005135932706,
-      "8": 0.3941208791105114
+      "2": 0.36690927827921305,
+      "3": 0.4005160652772036,
+      "4": 0.3602177824702818,
+      "5": 0.3495440535530865,
+      "6": 0.3283506439421412,
+      "7": 0.3398741493609819,
+      "8": 0.34163437249997686
+    },
+    "profiles": {
+      "0": {
+        "customers": 1704,
+        "churn_rate": 0.13321596244131456,
+        "tenure_median": 60.0,
+        "monthly_median": 91.25,
+        "services_median": 4.0,
+        "main_contract": "Two year",
+        "main_contract_share": 0.43603286384976525,
+        "no_internet_share": 0.0,
+        "description": "Long-standing customers (median tenure 60 months), a high bill (91 USD a month), 4 add-on services. Most common contract: two year (44%).",
+        "name": "Loyal, high value",
+        "action": "Protect at renewal: a free add-on or a price lock before the contract ends. No blanket discount.",
+        "test_customers": 541,
+        "test_churn_rate": 0.13493530499075784
+      },
+      "1": {
+        "customers": 2720,
+        "churn_rate": 0.42463235294117646,
+        "tenure_median": 10.0,
+        "monthly_median": 69.67500000000001,
+        "services_median": 1.0,
+        "main_contract": "Month-to-month",
+        "main_contract_share": 0.9536764705882353,
+        "no_internet_share": 0.14411764705882352,
+        "description": "New customers (median tenure 10 months), a mid-range bill (70 USD a month), 1 add-on service. Most common contract: month-to-month (95%).",
+        "name": "New and uncommitted",
+        "action": "In the first year, offer a discounted 12-month contract with three months of tech support included.",
+        "test_customers": 917,
+        "test_churn_rate": 0.42639040348964014
+      },
+      "2": {
+        "customers": 858,
+        "churn_rate": 0.023310023310023312,
+        "tenure_median": 43.0,
+        "monthly_median": 20.4,
+        "services_median": 0.0,
+        "main_contract": "Two year",
+        "main_contract_share": 0.6107226107226107,
+        "no_internet_share": 0.8752913752913752,
+        "description": "Customers of a few years (median tenure 43 months), a low bill (20 USD a month), phone only for 88% of them. Most common contract: two year (61%).",
+        "name": "Loyal, low spend",
+        "action": "No retention spend. Offer internet add-ons when the contract renews.",
+        "test_customers": 303,
+        "test_churn_rate": 0.009900990099009901
+      }
     }
   }
 }
