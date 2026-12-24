@@ -3,12 +3,367 @@
     "customers": 7043,
     "churners": 1869,
     "churn_rate": 0.2653698707936959,
-    "features": 22
+    "features": 22,
+    "numeric_features": 6,
+    "categorical_features": 16,
+    "mean_monthly_charges_churners": 74.44133226324237
   },
   "quality": {
     "pass": 43,
     "warn": 2,
-    "fail": 0
+    "fail": 0,
+    "checks": [
+      {
+        "group": "Keys",
+        "name": "CustomerID unique in demographics",
+        "status": "pass",
+        "detail": "0 duplicates"
+      },
+      {
+        "group": "Keys",
+        "name": "CustomerID unique in location",
+        "status": "pass",
+        "detail": "0 duplicates"
+      },
+      {
+        "group": "Keys",
+        "name": "Same customers in demographics and location",
+        "status": "pass",
+        "detail": "0 customers in only one file"
+      },
+      {
+        "group": "Keys",
+        "name": "CustomerID unique in services",
+        "status": "pass",
+        "detail": "0 duplicates"
+      },
+      {
+        "group": "Keys",
+        "name": "Same customers in demographics and services",
+        "status": "pass",
+        "detail": "0 customers in only one file"
+      },
+      {
+        "group": "Keys",
+        "name": "CustomerID unique in status",
+        "status": "pass",
+        "detail": "0 duplicates"
+      },
+      {
+        "group": "Keys",
+        "name": "Same customers in demographics and status",
+        "status": "pass",
+        "detail": "0 customers in only one file"
+      },
+      {
+        "group": "Keys",
+        "name": "No customer lost or duplicated in the merge",
+        "status": "pass",
+        "detail": "7043 customers in, 7043 rows out, 0 lost"
+      },
+      {
+        "group": "Keys",
+        "name": "One population per zip code",
+        "status": "warn",
+        "detail": "1619 of 1652 zip codes have more than one value (up to 5). The median per zip code is joined, and Population is kept out of the model."
+      },
+      {
+        "group": "Keys",
+        "name": "Every customer's zip code has a population",
+        "status": "pass",
+        "detail": "0 customers without a match"
+      },
+      {
+        "group": "Missing values",
+        "name": "Total Charges blank only for new customers",
+        "status": "pass",
+        "detail": "11 blanks, all with a tenure of 0 months. Set to 0: nothing billed yet."
+      },
+      {
+        "group": "Missing values",
+        "name": "Churn Reason empty only for customers who stayed",
+        "status": "pass",
+        "detail": "5174 empty; a reason exists only once a customer has left"
+      },
+      {
+        "group": "Types",
+        "name": "Tenure Months is numeric",
+        "status": "pass",
+        "detail": "int64"
+      },
+      {
+        "group": "Types",
+        "name": "Monthly Charges is numeric",
+        "status": "pass",
+        "detail": "float64"
+      },
+      {
+        "group": "Types",
+        "name": "Total Charges is numeric",
+        "status": "pass",
+        "detail": "float64"
+      },
+      {
+        "group": "Types",
+        "name": "Latitude is numeric",
+        "status": "pass",
+        "detail": "float64"
+      },
+      {
+        "group": "Types",
+        "name": "Longitude is numeric",
+        "status": "pass",
+        "detail": "float64"
+      },
+      {
+        "group": "Types",
+        "name": "Churn Value is numeric",
+        "status": "pass",
+        "detail": "int64"
+      },
+      {
+        "group": "Allowed values",
+        "name": "Gender",
+        "status": "pass",
+        "detail": "2 values"
+      },
+      {
+        "group": "Allowed values",
+        "name": "Senior Citizen",
+        "status": "pass",
+        "detail": "2 values"
+      },
+      {
+        "group": "Allowed values",
+        "name": "Partner",
+        "status": "pass",
+        "detail": "2 values"
+      },
+      {
+        "group": "Allowed values",
+        "name": "Dependents",
+        "status": "pass",
+        "detail": "2 values"
+      },
+      {
+        "group": "Allowed values",
+        "name": "Phone Service",
+        "status": "pass",
+        "detail": "2 values"
+      },
+      {
+        "group": "Allowed values",
+        "name": "Multiple Lines",
+        "status": "pass",
+        "detail": "3 values"
+      },
+      {
+        "group": "Allowed values",
+        "name": "Internet Service",
+        "status": "pass",
+        "detail": "3 values"
+      },
+      {
+        "group": "Allowed values",
+        "name": "Online Security",
+        "status": "pass",
+        "detail": "3 values"
+      },
+      {
+        "group": "Allowed values",
+        "name": "Online Backup",
+        "status": "pass",
+        "detail": "3 values"
+      },
+      {
+        "group": "Allowed values",
+        "name": "Device Protection",
+        "status": "pass",
+        "detail": "3 values"
+      },
+      {
+        "group": "Allowed values",
+        "name": "Tech Support",
+        "status": "pass",
+        "detail": "3 values"
+      },
+      {
+        "group": "Allowed values",
+        "name": "Streaming TV",
+        "status": "pass",
+        "detail": "3 values"
+      },
+      {
+        "group": "Allowed values",
+        "name": "Streaming Movies",
+        "status": "pass",
+        "detail": "3 values"
+      },
+      {
+        "group": "Allowed values",
+        "name": "Contract",
+        "status": "pass",
+        "detail": "3 values"
+      },
+      {
+        "group": "Allowed values",
+        "name": "Paperless Billing",
+        "status": "pass",
+        "detail": "2 values"
+      },
+      {
+        "group": "Allowed values",
+        "name": "Payment Method",
+        "status": "pass",
+        "detail": "4 values"
+      },
+      {
+        "group": "Allowed values",
+        "name": "Churn Label",
+        "status": "pass",
+        "detail": "2 values"
+      },
+      {
+        "group": "Allowed values",
+        "name": "Churn Value",
+        "status": "pass",
+        "detail": "2 values"
+      },
+      {
+        "group": "Ranges",
+        "name": "Tenure Months in [0, 72]",
+        "status": "pass",
+        "detail": "0 outside; observed 0 to 72"
+      },
+      {
+        "group": "Ranges",
+        "name": "Monthly Charges in [0, 200]",
+        "status": "pass",
+        "detail": "0 outside; observed 18.25 to 118.75"
+      },
+      {
+        "group": "Ranges",
+        "name": "Total Charges in [0, 10000]",
+        "status": "pass",
+        "detail": "0 outside; observed 0 to 8684.8"
+      },
+      {
+        "group": "Ranges",
+        "name": "Latitude in [32.0, 42.5]",
+        "status": "pass",
+        "detail": "0 outside; observed 32.5558 to 41.9621"
+      },
+      {
+        "group": "Ranges",
+        "name": "Longitude in [-124.5, -114.0]",
+        "status": "pass",
+        "detail": "0 outside; observed -124.301 to -114.193"
+      },
+      {
+        "group": "Ranges",
+        "name": "Churn Score in [0, 100]",
+        "status": "pass",
+        "detail": "0 outside; observed 5 to 100"
+      },
+      {
+        "group": "Consistency",
+        "name": "Internet add-ons match Internet Service",
+        "status": "pass",
+        "detail": "0 rows disagree"
+      },
+      {
+        "group": "Consistency",
+        "name": "Multiple Lines matches Phone Service",
+        "status": "pass",
+        "detail": "0 rows disagree"
+      },
+      {
+        "group": "Consistency",
+        "name": "Total Charges within 25% of Monthly x Tenure",
+        "status": "warn",
+        "detail": "27 rows beyond (median gap 2.0%). Prices change over a contract, so some gap is expected; rows are kept."
+      }
+    ],
+    "missing": {
+      "Total Charges": 11,
+      "Churn Reason": 5174
+    },
+    "outliers": [
+      {
+        "column": "Tenure Months",
+        "min": 0.0,
+        "median": 29.0,
+        "max": 72.0,
+        "iqr_outliers": 0
+      },
+      {
+        "column": "Monthly Charges",
+        "min": 18.25,
+        "median": 70.35,
+        "max": 118.75,
+        "iqr_outliers": 0
+      },
+      {
+        "column": "Total Charges",
+        "min": 0.0,
+        "median": 1394.55,
+        "max": 8684.8,
+        "iqr_outliers": 0
+      },
+      {
+        "column": "Latitude",
+        "min": 32.555828,
+        "median": 36.391777,
+        "max": 41.962127,
+        "iqr_outliers": 0
+      },
+      {
+        "column": "Longitude",
+        "min": -124.301372,
+        "median": -119.730885,
+        "max": -114.192901,
+        "iqr_outliers": 0
+      },
+      {
+        "column": "Population",
+        "min": 2702.0,
+        "median": 8414.5,
+        "max": 79000.0,
+        "iqr_outliers": 124
+      }
+    ]
+  },
+  "leakage": {
+    "excluded": {
+      "Churn Label": "The target itself, as Yes/No.",
+      "Churn Reason": "Filled in only after a customer leaves: empty for every customer who stayed.",
+      "Churn Score": "Output of IBM's own churn model. Every churner scores 65 or more and no customer who stayed scores above 80, so it nearly gives the answer.",
+      "Churn Score Category": "A binned copy of Churn Score.",
+      "CLTV": "Customer lifetime value from an undocumented vendor formula, computed at an unknown date. A lifetime value can use how long the customer actually stayed, so it cannot be shown to be free of the outcome.",
+      "CLTV Category": "A binned copy of CLTV."
+    },
+    "dropped": {
+      "CustomerID": "An identifier, not a property of the customer.",
+      "Count": "Always 1.",
+      "Country": "Always United States.",
+      "State": "Always California.",
+      "City": "1,129 values for 7,043 customers: too sparse to learn from.",
+      "Zip Code": "1,652 values: too sparse, and latitude and longitude carry the location.",
+      "Lat Long": "The same values as Latitude and Longitude, as text.",
+      "Population": "The source gives up to five different populations for the same zip code."
+    },
+    "churn_score_range": {
+      "0": {
+        "min": 5,
+        "max": 80
+      },
+      "1": {
+        "min": 65,
+        "max": 100
+      }
+    },
+    "distinct_cities": 1129,
+    "distinct_zip_codes": 1652
   },
   "split": {
     "train": 5282,
@@ -366,6 +721,23 @@
       "N Services",
       "Contract Months"
     ],
+    "without_contract_length": {
+      "features": [
+        "Tenure Months",
+        "Monthly Charges",
+        "N Services"
+      ],
+      "k": 2,
+      "silhouette": {
+        "2": 0.4201507559601136,
+        "3": 0.3975808172153578,
+        "4": 0.4036205569327477,
+        "5": 0.3620815253091648,
+        "6": 0.3699649867560766,
+        "7": 0.38426005135932706,
+        "8": 0.3941208791105114
+      }
+    },
     "k": 3,
     "silhouette": {
       "2": 0.36690927827921305,

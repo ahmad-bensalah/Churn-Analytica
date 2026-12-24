@@ -180,9 +180,11 @@ Other columns are dropped because they add nothing: `CustomerID`, `Count`
 location), `Lat Long` (a text copy of latitude and longitude) and
 `Population` (see above).
 
-The model uses 22 features: tenure, monthly and total charges, latitude,
-longitude, the 15 service and demographic columns, contract and payment
-method, and `N Services`, the number of optional add-ons a customer has.
+The model uses 22 features. Six are numbers: tenure, monthly and total
+charges, latitude, longitude, and `N Services`, the number of optional
+add-ons a customer has. Sixteen are categories: the 4 demographic columns,
+the 9 phone and internet service columns, contract, paperless billing and
+payment method.
 
 ## Models and evaluation
 
@@ -199,13 +201,13 @@ calibrated, and the imbalance is handled by the threshold.
 
 **Cross-validation on the training set**, mean ± standard deviation over the
 5 folds. Precision and recall are at each model's own cost-based threshold.
-The best value in each column is in bold.
+The best value in each column is in bold, with ties at the precision shown.
 
 | Model | ROC-AUC | PR-AUC | Brier | Threshold | Precision | Recall |
 |---|---|---|---|---|---|---|
 | Majority class (baseline) | 0.500 ± 0.000 | 0.265 ± 0.000 | 0.265 ± 0.000 | n/a | n/a | n/a |
 | Logistic regression (baseline) | 0.857 ± 0.016 | **0.682 ± 0.042** | **0.131 ± 0.007** | 0.17 | 0.470 ± 0.012 | **0.897 ± 0.019** |
-| Random Forest | 0.856 ± 0.016 | 0.678 ± 0.044 | 0.131 ± 0.007 | 0.21 | **0.492 ± 0.016** | 0.877 ± 0.024 |
+| Random Forest | 0.856 ± 0.016 | 0.678 ± 0.044 | **0.131 ± 0.007** | 0.21 | **0.492 ± 0.016** | 0.877 ± 0.024 |
 | LightGBM | **0.859 ± 0.017** | 0.681 ± 0.046 | 0.132 ± 0.009 | 0.16 | 0.483 ± 0.012 | 0.894 ± 0.027 |
 
 **Test set**, read once, at the threshold chosen in cross-validation.
@@ -407,8 +409,9 @@ streamlit run app.py
 
 `python -m churn tables` prints the two results tables above from
 `reports/metrics.json`. A test checks that this README holds them unchanged.
-All random steps use the seed in `config.yaml` (42); a clean install
-reproduces `metrics.json` exactly. The costs, the split, the folds and the
+All random steps use the seed in `config.yaml` (42). On the same machine, a
+clean install reproduces `metrics.json` exactly; another platform may differ
+in the last decimals. The costs, the split, the folds and the
 rule tree settings are in `config.yaml` too.
 
 The exploration notebook, [`notebooks/exploration.ipynb`](notebooks/exploration.ipynb),

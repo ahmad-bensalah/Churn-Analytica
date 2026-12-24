@@ -45,9 +45,26 @@ def run(
             "churners": int(y.sum()),
             "churn_rate": float(y.mean()),
             "features": len(features.FEATURES),
+            "numeric_features": len(features.NUMERIC),
+            "categorical_features": len(features.CATEGORICAL),
+            "mean_monthly_charges_churners": float(
+                df.loc[df[features.TARGET] == 1, "Monthly Charges"].mean()
+            ),
         },
         "quality": {
-            k: v for k, v in quality.summary(checks).items() if k in ("pass", "warn", "fail")
+            **quality.summary(checks),
+            "missing": {k: int(v) for k, v in missing["missing"].items()},
+            "outliers": outliers.to_dict(orient="records"),
+        },
+        "leakage": {
+            "excluded": features.LEAKY_COLUMNS,
+            "dropped": features.DROPPED_COLUMNS,
+            "churn_score_range": {
+                str(k): {"min": int(g.min()), "max": int(g.max())}
+                for k, g in df.groupby(features.TARGET)["Churn Score"]
+            },
+            "distinct_cities": int(df["City"].nunique()),
+            "distinct_zip_codes": int(df["Zip Code"].nunique()),
         },
         "split": {
             "train": int(len(y_train)),
@@ -174,8 +191,15 @@ def run(
     test_rate = pd.Series(np.asarray(y_test)).groupby(seg_test).agg(["mean", "size"])
     seg.profiles["test_customers"] = test_rate["size"].reindex(seg.profiles.index).fillna(0)
     seg.profiles["test_churn_rate"] = test_rate["mean"].reindex(seg.profiles.index)
+    three = segments.SEGMENT_FEATURES[:3]
+    seg3 = segments.fit_segments(train_rows, (seg_cfg["k_min"], seg_cfg["k_max"]), seed, three)
     metrics["segments"] = {
         "features": segments.SEGMENT_FEATURES,
+        "without_contract_length": {
+            "features": three,
+            "k": seg3.k,
+            "silhouette": {str(k): v for k, v in seg3.silhouette.items()},
+        },
         "k": seg.k,
         "silhouette": {str(k): v for k, v in seg.silhouette.items()},
         "profiles": {

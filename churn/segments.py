@@ -30,18 +30,21 @@ class SegmentModel:
     k: int
     silhouette: dict[int, float]
     profiles: pd.DataFrame | None = None
+    columns: list[str] | None = None
 
     def predict(self, df: pd.DataFrame) -> np.ndarray:
-        Z = self.scaler.transform(add_segment_features(df)[SEGMENT_FEATURES])
+        Z = self.scaler.transform(add_segment_features(df)[self.columns or SEGMENT_FEATURES])
         return self.kmeans.predict(Z)
 
     def describe(self, segment: int) -> dict:
         return self.profiles.loc[segment].to_dict()
 
 
-def fit_segments(df: pd.DataFrame, k_range=(2, 8), seed: int = 42) -> SegmentModel:
+def fit_segments(
+    df: pd.DataFrame, k_range=(2, 8), seed: int = 42, columns: list[str] | None = None
+) -> SegmentModel:
     """Try each k, keep the one with the highest silhouette score."""
-    X = add_segment_features(df)[SEGMENT_FEATURES]
+    X = add_segment_features(df)[columns or SEGMENT_FEATURES]
     scaler = StandardScaler().fit(X)
     Z = scaler.transform(X)
     scores, models = {}, {}
@@ -50,7 +53,9 @@ def fit_segments(df: pd.DataFrame, k_range=(2, 8), seed: int = 42) -> SegmentMod
         scores[k] = float(silhouette_score(Z, km.labels_, random_state=seed))
         models[k] = km
     best = max(scores, key=scores.get)
-    return SegmentModel(scaler=scaler, kmeans=models[best], k=best, silhouette=scores)
+    return SegmentModel(
+        scaler=scaler, kmeans=models[best], k=best, silhouette=scores, columns=list(X.columns)
+    )
 
 
 def _words(p: pd.Series) -> str:
