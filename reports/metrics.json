@@ -5,6 +5,11 @@
     "churn_rate": 0.2653698707936959,
     "features": 22
   },
+  "quality": {
+    "pass": 43,
+    "warn": 2,
+    "fail": 0
+  },
   "split": {
     "train": 5282,
     "test": 1761,

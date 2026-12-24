@@ -26,7 +26,13 @@ def run(
     artifacts.mkdir(parents=True, exist_ok=True)
 
     log.info("Loading data from %s", data_dir)
-    df = quality.clean(io.load(data_dir))
+    raw = io.load_raw(data_dir)
+    merged = io.merge(raw)
+
+    log.info("Running quality checks")
+    checks, missing, outliers, df = quality.run_checks(raw, merged)
+    quality.write_report(checks, missing, outliers, len(df), reports / "quality.md")
+    quality.raise_on_failure(checks)
     X, y = features.split_xy(df)
 
     X_train, X_test, y_train, y_test, id_train, id_test = train_test_split(
@@ -38,6 +44,9 @@ def run(
             "churners": int(y.sum()),
             "churn_rate": float(y.mean()),
             "features": len(features.FEATURES),
+        },
+        "quality": {
+            k: v for k, v in quality.summary(checks).items() if k in ("pass", "warn", "fail")
         },
         "split": {
             "train": int(len(y_train)),
