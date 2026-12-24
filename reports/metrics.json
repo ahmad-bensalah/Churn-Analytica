@@ -189,6 +189,176 @@
       "precision_test": 0.768
     }
   },
+  "explanations": {
+    "global_importance": {
+      "Tenure Months": 1.129160286402203,
+      "Dependents": 0.5870851067397489,
+      "Internet Service": 0.5028755735277852,
+      "Contract": 0.4957802216932339,
+      "Monthly Charges": 0.4510557488337244,
+      "Total Charges": 0.44438851682016794,
+      "Online Security": 0.21336192744814478,
+      "Tech Support": 0.20080754170442597,
+      "Paperless Billing": 0.18903792878862682,
+      "Multiple Lines": 0.17935503836370367,
+      "Streaming Movies": 0.16674580503767777,
+      "Streaming TV": 0.1542920803332126,
+      "Payment Method": 0.14100940212039936,
+      "N Services": 0.12576783452824508,
+      "Partner": 0.12435380556151499,
+      "Online Backup": 0.1083769060353257,
+      "Device Protection": 0.08396682827478347,
+      "Longitude": 0.06179544034138583,
+      "Phone Service": 0.025139705593494384,
+      "Latitude": 0.023663667787607243,
+      "Senior Citizen": 0.016499291499921683,
+      "Gender": 0.0011874426446951962
+    },
+    "examples": {
+      "caught": {
+        "customer": "5178-LMXOP",
+        "risk": 0.8738122056219859,
+        "churned": 1,
+        "contributions": [
+          {
+            "feature": "Tenure Months",
+            "value": "1",
+            "shap": 1.628075715233882
+          },
+          {
+            "feature": "Internet Service",
+            "value": "Fiber optic",
+            "shap": 0.5494673676155147
+          },
+          {
+            "feature": "Monthly Charges",
+            "value": "95.1",
+            "shap": -0.5322332349457357
+          },
+          {
+            "feature": "Total Charges",
+            "value": "95.1",
+            "shap": -0.5313385173485874
+          },
+          {
+            "feature": "Dependents",
+            "value": "No",
+            "shap": 0.4112020605352018
+          },
+          {
+            "feature": "Contract",
+            "value": "Month-to-month",
+            "shap": 0.40933403543091207
+          }
+        ]
+      },
+      "safe": {
+        "customer": "4277-BWBML",
+        "risk": 0.0006573128313292449,
+        "churned": 0,
+        "contributions": [
+          {
+            "feature": "Tenure Months",
+            "value": "72",
+            "shap": -2.069729012264698
+          },
+          {
+            "feature": "Dependents",
+            "value": "Yes",
+            "shap": -1.1703443261386512
+          },
+          {
+            "feature": "Contract",
+            "value": "Two year",
+            "shap": -0.8450720672006601
+          },
+          {
+            "feature": "Monthly Charges",
+            "value": "19.95",
+            "shap": 0.7784240251444446
+          },
+          {
+            "feature": "Internet Service",
+            "value": "No",
+            "shap": -0.25449761203160115
+          },
+          {
+            "feature": "Total Charges",
+            "value": "1322.85",
+            "shap": -0.23603540159601785
+          }
+        ]
+      },
+      "missed": {
+        "customer": "9420-LOJKX",
+        "risk": 0.1680644700331124,
+        "churned": 1,
+        "contributions": [
+          {
+            "feature": "Dependents",
+            "value": "Yes",
+            "shap": -1.1703443261386512
+          },
+          {
+            "feature": "Tenure Months",
+            "value": "15",
+            "shap": 0.8989311210792323
+          },
+          {
+            "feature": "Monthly Charges",
+            "value": "99.1",
+            "shap": -0.6019954310915869
+          },
+          {
+            "feature": "Internet Service",
+            "value": "Fiber optic",
+            "shap": 0.5494673676155147
+          },
+          {
+            "feature": "Contract",
+            "value": "Month-to-month",
+            "shap": 0.40933403543091207
+          },
+          {
+            "feature": "Streaming Movies",
+            "value": "Yes",
+            "shap": 0.22119191193622745
+          }
+        ]
+      }
+    }
+  },
+  "rules": {
+    "max_depth": 4,
+    "min_leaf": 100,
+    "min_churn_rate": 0.5,
+    "rules": [
+      {
+        "rule": "Contract is Month-to-month AND Internet Service is Fiber optic AND Tenure Months <= 15.5 AND Total Charges <= 120",
+        "train_customers": 182,
+        "train_churn_rate": 0.8571428571428571,
+        "test_customers": 56,
+        "test_churn_rate": 0.8928571428571429,
+        "test_churners_covered": 50
+      },
+      {
+        "rule": "Contract is Month-to-month AND Internet Service is Fiber optic AND Tenure Months <= 15.5 AND Total Charges > 120",
+        "train_customers": 597,
+        "train_churn_rate": 0.6499162479061976,
+        "test_customers": 201,
+        "test_churn_rate": 0.6119402985074627,
+        "test_churners_covered": 123
+      },
+      {
+        "rule": "Contract is Month-to-month AND Internet Service is not Fiber optic AND Tech Support is No AND Tenure Months <= 3.5",
+        "train_customers": 237,
+        "train_churn_rate": 0.5569620253164557,
+        "test_customers": 67,
+        "test_churn_rate": 0.5970149253731343,
+        "test_churners_covered": 40
+      }
+    ]
+  },
   "segments": {
     "k": 2,
     "silhouette": {

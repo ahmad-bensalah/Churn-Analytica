@@ -88,3 +88,27 @@ def gains_curve(g: pd.DataFrame, path: Path, marks=(0.1, 0.2, 0.3)) -> None:
     )
     ax.legend(frameon=False, loc="lower right")
     save(fig, path)
+
+
+def shap_global(importance: pd.Series, path: Path, top: int = 12) -> None:
+    imp = importance.head(top)[::-1]
+    fig, ax = plt.subplots(figsize=(7, 5))
+    ax.barh(imp.index, imp.values, color=ACCENT)
+    _style(ax, "What drives the churn score (test set)", "Mean |SHAP value| (log-odds)", "")
+    ax.grid(axis="y", alpha=0)
+    save(fig, path)
+
+
+def shap_customer(expl: pd.DataFrame, title: str, path: Path) -> None:
+    e = expl[::-1]
+    colors = [WARM if v > 0 else ACCENT for v in e["shap"]]
+    labels = [
+        f"{f} = {v:g}" if isinstance(v, int | float) else f"{f} = {v}"
+        for f, v in zip(e["feature"], e["value"], strict=True)
+    ]
+    fig, ax = plt.subplots(figsize=(7, 3.8))
+    ax.barh(labels, e["shap"], color=colors)
+    ax.axvline(0, color="grey", lw=0.8)
+    _style(ax, title, "SHAP value (log-odds): orange raises the risk, blue lowers it", "")
+    ax.grid(axis="y", alpha=0)
+    save(fig, path)

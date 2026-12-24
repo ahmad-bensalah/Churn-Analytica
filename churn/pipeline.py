@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
-from churn import evaluate, features, io, models, plots, quality, segments
+from churn import evaluate, explain, features, io, models, plots, quality, segments
 from churn.config import load_config
 
 log = logging.getLogger("churn")
@@ -131,6 +131,39 @@ def run(
         artifacts / "model.joblib",
     )
 
+    log.info("Explaining %s", best)
+    explainer = explain.Explainer(fitted_by_model[best], X_train, seed)
+    importance = explain.global_importance(explainer, X_test)
+    plots.shap_global(importance, figures / "shap_global.png")
+    examples = {}
+    for label, pos in explain.pick_examples(y_test, proba, threshold).items():
+        row = X_test.iloc[[pos]]
+        expl = explainer.explain_one(row)
+        cid = str(id_test.iloc[pos])
+        title = f"Customer {cid} ({label}): risk {proba[pos]:.0%}, churned={int(y_test.iloc[pos])}"
+        plots.shap_customer(expl, title, figures / f"shap_customer_{label}.png")
+        examples[label] = {
+            "customer": cid,
+            "risk": float(proba[pos]),
+            "churned": int(y_test.iloc[pos]),
+            "contributions": [
+                {"feature": r.feature, "value": str(r.value), "shap": float(r.shap)}
+                for r in expl.itertuples()
+            ],
+        }
+    metrics["explanations"] = {
+        "global_importance": {k: float(v) for k, v in importance.items()},
+        "examples": examples,
+    }
+    joblib.dump(explainer, artifacts / "explainer.joblib")
+
+    log.info("Extracting decision-tree rules")
+    rcfg = cfg["rules"]
+    tree = explain.fit_rule_tree(X_train, y_train, rcfg["max_depth"], rcfg["min_leaf"], seed)
+    rules = explain.score_rules(tree, X_train, y_train, X_test, y_test, rcfg["min_churn_rate"])
+    metrics["rules"] = {**rcfg, "rules": rules}
+    write_rules(rules, rcfg, float(y_test.mean()), reports / "rules.md")
+
     log.info("Fitting segments")
     seg_cfg = cfg["segments"]
     train_rows = df.loc[X_train.index]
@@ -143,3 +176,24 @@ def run(
     (reports / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
     log.info("Wrote %s", reports / "metrics.json")
     return metrics
+
+
+def write_rules(rules: list[dict], rcfg: dict, base_rate: float, path: Path) -> None:
+    lines = [
+        "# Churn rules from a shallow decision tree",
+        "",
+        f"A tree of depth {rcfg['max_depth']} with at least {rcfg['min_leaf']} customers per "
+        "leaf, fitted on the training set only. Each rule is a leaf where at least "
+        f"{rcfg['min_churn_rate']:.0%} of training customers left. The test columns check "
+        f"the rule on customers the tree never saw. Test churn rate overall: {base_rate:.1%}.",
+        "",
+        "| Rule | Train customers | Train churn | Test customers | Test churn |",
+        "|---|---|---|---|---|",
+    ]
+    for r in rules:
+        test_rate = "n/a" if r["test_churn_rate"] is None else f"{r['test_churn_rate']:.1%}"
+        lines.append(
+            f"| IF {r['rule']} | {r['train_customers']} | {r['train_churn_rate']:.1%} "
+            f"| {r['test_customers']} | {test_rate} |"
+        )
+    path.write_text("\n".join(lines) + "\n")

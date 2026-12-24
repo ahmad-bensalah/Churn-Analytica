@@ -20,3 +20,9 @@ gains_at: [0.10, 0.20, 0.30]
 
 # The opening story of the README: a manager who can make this many calls.
 call_budget: 500
+
+# The IF-THEN rules: a shallow tree, kept readable on purpose.
+rules:
+  max_depth: 4
+  min_leaf: 100
+  min_churn_rate: 0.50
