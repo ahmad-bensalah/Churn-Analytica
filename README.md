@@ -247,8 +247,8 @@ Tous les paramètres déterministes sont centralisés en début de notebook pour
 
 ```python
 RANDOM_STATE = 42
-TEST_SIZE    = 0.25
-N_FOLDS      = 5
+TEST_SIZE = 0.25
+N_FOLDS = 5
 ```
 
 ---
