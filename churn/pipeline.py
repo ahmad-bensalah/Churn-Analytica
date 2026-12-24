@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split
 
-from churn import evaluate, explain, features, io, models, plots, quality, segments
+from churn import errors, evaluate, explain, features, io, models, plots, quality, segments
 from churn.config import load_config
 
 log = logging.getLogger("churn")
@@ -191,6 +191,31 @@ def run(
     pd.DataFrame(
         {io.KEY: id_test.values, "churn": y_test.values, "proba": proba, "segment": seg_test}
     ).to_csv(artifacts / "test_predictions.csv", index=False)
+
+    log.info("Analysing missed churners")
+    test_frame = test_rows.assign(
+        churn=np.asarray(y_test),
+        proba=proba,
+        segment=[f"{i}: {seg.profiles.loc[i, 'name']}" for i in seg_test],
+        **{"Tenure band": errors.tenure_band(test_rows["Tenure Months"])},
+    )
+    groups = ["Contract", "Tenure band", "segment", "Internet Service", "Dependents"]
+    tables = errors.analyse(test_frame, threshold, groups)
+    n_churn = int(np.asarray(y_test).sum())
+    n_missed = int(((proba < threshold) & (np.asarray(y_test) == 1)).sum())
+    metrics["errors"] = {
+        "threshold": threshold,
+        "churners": n_churn,
+        "missed": n_missed,
+        "by": {
+            g: {
+                str(i): {k: (None if pd.isna(v) else float(v)) for k, v in row.items()}
+                for i, row in t.iterrows()
+            }
+            for g, t in tables.items()
+        },
+    }
+    (reports / "errors.md").write_text(errors.to_markdown(tables, threshold, n_missed, n_churn))
 
     (reports / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
     log.info("Wrote %s", reports / "metrics.json")

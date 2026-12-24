@@ -150,7 +150,7 @@
     "random_forest": {
       "roc_auc": 0.8518942640882479,
       "pr_auc": 0.6586807240009579,
-      "brier": 0.1334030678186716,
+      "brier": 0.13340306781867162,
       "precision": 0.48568019093078757,
       "recall": 0.8715203426124197,
       "contacted_share": 0.47586598523566154,
@@ -421,6 +421,158 @@
         "action": "No retention spend. Offer internet add-ons when the contract renews.",
         "test_customers": 303,
         "test_churn_rate": 0.009900990099009901
+      }
+    }
+  },
+  "errors": {
+    "threshold": 0.17,
+    "churners": 467,
+    "missed": 53,
+    "by": {
+      "Contract": {
+        "Month-to-month": {
+          "customers": 968.0,
+          "churn_rate": 0.42768595041322316,
+          "churners": 414.0,
+          "missed": 25.0,
+          "mean_risk_of_missed": 0.10718589356013687,
+          "miss_rate": 0.06038647342995169,
+          "share_of_misses": 0.4716981132075472
+        },
+        "One year": {
+          "customers": 366.0,
+          "churn_rate": 0.11748633879781421,
+          "churners": 43.0,
+          "missed": 18.0,
+          "mean_risk_of_missed": 0.10060073375166556,
+          "miss_rate": 0.4186046511627907,
+          "share_of_misses": 0.33962264150943394
+        },
+        "Two year": {
+          "customers": 427.0,
+          "churn_rate": 0.0234192037470726,
+          "churners": 10.0,
+          "missed": 10.0,
+          "mean_risk_of_missed": 0.09197482609248309,
+          "miss_rate": 1.0,
+          "share_of_misses": 0.18867924528301888
+        }
+      },
+      "Tenure band": {
+        "0-12": {
+          "customers": 534.0,
+          "churn_rate": 0.4700374531835206,
+          "churners": 251.0,
+          "missed": 16.0,
+          "mean_risk_of_missed": 0.11498204512918683,
+          "miss_rate": 0.06374501992031872,
+          "share_of_misses": 0.3018867924528302
+        },
+        "13-24": {
+          "customers": 272.0,
+          "churn_rate": 0.3272058823529412,
+          "churners": 89.0,
+          "missed": 4.0,
+          "mean_risk_of_missed": 0.11694523944367964,
+          "miss_rate": 0.0449438202247191,
+          "share_of_misses": 0.07547169811320754
+        },
+        "25-48": {
+          "customers": 387.0,
+          "churn_rate": 0.2144702842377261,
+          "churners": 83.0,
+          "missed": 16.0,
+          "mean_risk_of_missed": 0.08987411289020736,
+          "miss_rate": 0.1927710843373494,
+          "share_of_misses": 0.3018867924528302
+        },
+        "49-72": {
+          "customers": 568.0,
+          "churn_rate": 0.07746478873239436,
+          "churners": 44.0,
+          "missed": 17.0,
+          "mean_risk_of_missed": 0.09792525419842396,
+          "miss_rate": 0.38636363636363635,
+          "share_of_misses": 0.32075471698113206
+        }
+      },
+      "segment": {
+        "0: Loyal, high value": {
+          "customers": 541.0,
+          "churn_rate": 0.13493530499075784,
+          "churners": 73.0,
+          "missed": 26.0,
+          "mean_risk_of_missed": 0.0983470403630696,
+          "miss_rate": 0.3561643835616438,
+          "share_of_misses": 0.49056603773584906
+        },
+        "1: New and uncommitted": {
+          "customers": 917.0,
+          "churn_rate": 0.42639040348964014,
+          "churners": 391.0,
+          "missed": 24.0,
+          "mean_risk_of_missed": 0.10726065943892833,
+          "miss_rate": 0.061381074168797956,
+          "share_of_misses": 0.4528301886792453
+        },
+        "2: Loyal, low spend": {
+          "customers": 303.0,
+          "churn_rate": 0.009900990099009901,
+          "churners": 3.0,
+          "missed": 3.0,
+          "mean_risk_of_missed": 0.09297664382804786,
+          "miss_rate": 1.0,
+          "share_of_misses": 0.05660377358490566
+        }
+      },
+      "Internet Service": {
+        "DSL": {
+          "customers": 605.0,
+          "churn_rate": 0.19173553719008266,
+          "churners": 116.0,
+          "missed": 31.0,
+          "mean_risk_of_missed": 0.09733059529589087,
+          "miss_rate": 0.2672413793103448,
+          "share_of_misses": 0.5849056603773585
+        },
+        "Fiber optic": {
+          "customers": 773.0,
+          "churn_rate": 0.4152652005174644,
+          "churners": 321.0,
+          "missed": 16.0,
+          "mean_risk_of_missed": 0.11452462819827768,
+          "miss_rate": 0.04984423676012461,
+          "share_of_misses": 0.3018867924528302
+        },
+        "No": {
+          "customers": 383.0,
+          "churn_rate": 0.0783289817232376,
+          "churners": 30.0,
+          "missed": 6.0,
+          "mean_risk_of_missed": 0.09342771701886221,
+          "miss_rate": 0.2,
+          "share_of_misses": 0.11320754716981132
+        }
+      },
+      "Dependents": {
+        "No": {
+          "customers": 1353.0,
+          "churn_rate": 0.3222468588322247,
+          "churners": 436.0,
+          "missed": 33.0,
+          "mean_risk_of_missed": 0.10086121044551125,
+          "miss_rate": 0.07568807339449542,
+          "share_of_misses": 0.6226415094339622
+        },
+        "Yes": {
+          "customers": 408.0,
+          "churn_rate": 0.07598039215686274,
+          "churners": 31.0,
+          "missed": 20.0,
+          "mean_risk_of_missed": 0.1040894431378181,
+          "miss_rate": 0.6451612903225806,
+          "share_of_misses": 0.37735849056603776
+        }
       }
     }
   }
