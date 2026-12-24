@@ -241,9 +241,20 @@ def run(
     }
     (reports / "errors.md").write_text(errors.to_markdown(tables, threshold, n_missed, n_churn))
 
-    (reports / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
+    (reports / "metrics.json").write_text(json.dumps(_round(metrics), indent=2) + "\n")
     log.info("Wrote %s", reports / "metrics.json")
     return metrics
+
+
+def _round(obj, digits: int = 6):
+    """Round floats so that reruns give the same file, whatever the thread scheduling."""
+    if isinstance(obj, float):
+        return round(obj, digits)
+    if isinstance(obj, dict):
+        return {k: _round(v, digits) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_round(v, digits) for v in obj]
+    return obj
 
 
 def write_rules(rules: list[dict], rcfg: dict, base_rate: float, path: Path) -> None:

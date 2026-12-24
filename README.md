@@ -392,6 +392,10 @@ source .venv/bin/activate
 pip install -e ".[dev]"
 ```
 
+Or, with [uv](https://docs.astral.sh/uv/) and the locked versions in
+`uv.lock`: `uv sync --extra dev`, then prefix the commands below with
+`uv run`.
+
 Run the whole pipeline. It takes about 15 seconds and writes `reports/` and
 `artifacts/`:
 
@@ -409,9 +413,9 @@ streamlit run app.py
 
 `python -m churn tables` prints the two results tables above from
 `reports/metrics.json`. A test checks that this README holds them unchanged.
-All random steps use the seed in `config.yaml` (42). On the same machine, a
-clean install reproduces `metrics.json` exactly; another platform may differ
-in the last decimals. The costs, the split, the folds and the
+All random steps use the seed in `config.yaml` (42), and `metrics.json` is
+rounded to 6 decimals, so a rerun on the same machine gives the same file.
+Another platform may differ in the last decimals. The costs, the split, the folds and the
 rule tree settings are in `config.yaml` too.
 
 The exploration notebook, [`notebooks/exploration.ipynb`](notebooks/exploration.ipynb),
@@ -431,6 +435,7 @@ is a short tour of the data that calls the package.
 | [`assets/`](assets/) | The logo and the screenshots |
 | [`scripts/`](scripts/) | The screenshot script |
 | `config.yaml` | Seed, split, costs, rule tree and segment settings |
+| `pyproject.toml`, `uv.lock` | Pinned dependencies, and the full lock for uv |
 | `.github/workflows/ci.yml` | Lint, tests and a full run on each pull request |
 
 ## Built with
