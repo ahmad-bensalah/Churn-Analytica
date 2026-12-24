@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.svg" alt="Churn Analytica logo: a ring of blue customer dots with one orange dot leaving through a gap along a dashed line" width="168">
+  <img src="assets/logo.svg" alt="Churn Analytica logo: a blue telecom tower sending signal waves; the outer wave on the right breaks off in orange and a dot drifts away, a customer leaving" width="168">
 </p>
 
 <h1 align="center">Churn Analytica</h1>
@@ -13,22 +13,17 @@
   <img src="https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12">
   <img src="https://img.shields.io/badge/scikit--learn-1.10-F7931E?logo=scikitlearn&logoColor=white" alt="scikit-learn 1.10">
   <img src="https://img.shields.io/badge/LightGBM-4.7-2F855A" alt="LightGBM 4.7">
-  <img src="https://img.shields.io/badge/SHAP-0.54-6B46C1" alt="SHAP 0.54">
   <img src="https://img.shields.io/badge/Streamlit-1.69-FF4B4B?logo=streamlit&logoColor=white" alt="Streamlit 1.69">
   <a href="https://github.com/ahmad-bensalah/Churn-Analytica/actions/workflows/ci.yml"><img src="https://github.com/ahmad-bensalah/Churn-Analytica/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/tests-52-2F855A?logo=pytest&logoColor=white" alt="52 tests">
 </p>
 
 <p align="center">
-  <a href="#500-calls">Scenario</a>
+  <a href="#a-month-with-500-calls">Scenario</a>
   ·
   <a href="#architecture">Architecture</a>
   ·
-  <a href="#data-and-quality">Data</a>
-  ·
   <a href="#models-and-evaluation">Models</a>
-  ·
-  <a href="#segments-and-actions">Segments</a>
   ·
   <a href="#where-the-model-fails">Failures</a>
   ·
@@ -45,7 +40,11 @@ that gives the answer away, and scores each customer's risk of leaving. It
 then says why, which group the customer belongs to, and what to offer. One
 command, `python -m churn run`, rebuilds every number on this page.
 
-## 500 calls
+## A month with 500 calls
+
+<p align="center">
+  <img src="assets/scenario.gif" alt="Three panels. Nour, a retention manager, has 500 calls this month for 7,043 customers and does not know who to call first. Nour asks Churn Analytica who to call first and why; the app ranks everyone by risk, with the reasons. On the test set, the riskiest 7.1% of customers, the share 500 calls cover, include 76.8% who did leave, against 26.5% at random: the top of the list is nearly 3 times richer in churners." width="900">
+</p>
 
 A retention manager can make 500 calls this month, out of 7,043 customers.
 That is 7.1% of the base. Calling 500 customers at random would reach
@@ -61,7 +60,23 @@ above a score of 0.17. That is half the customers, and it catches 88.7% of
 churners on the test set. The two answers are both right: the first is for a
 fixed budget, the second for a budget set by the expected return.
 
+The app's **Customer risk** page shows one customer's score, its reasons, its
+segment and the suggested offer. The **Threshold and cost** page shows what a
+given threshold costs and returns.
+
 ## At a glance
+
+<p align="center">
+  <img src="docs/architecture.gif" alt="Animated diagram, How Churn Analytica Finds Who Is Leaving: five customer files in, a risk score, its reasons and an action out." width="900">
+</p>
+
+This animation follows one run of `python -m churn run`. The five files are
+merged with no customer lost, checked, and stripped of the columns that are
+known only after a customer leaves. On the training set only, four models
+are compared and a threshold is set by the cost of an offer against the value
+of a lost churner. The test set is then read once. The scores feed the SHAP
+reasons, the rules, the segments and the app a retention manager uses. The
+detailed design is in the next section.
 
 - **Data**: IBM Telco, 7,043 customers in 5 CSV files, 26.5% churn. 43
   quality checks pass, 2 warn, 0 fail.
@@ -403,23 +418,55 @@ Run the whole pipeline. It takes about 15 seconds and writes `reports/` and
 python -m churn run
 ```
 
-Check the code and start the app:
+Start the app, which reads `artifacts/`:
 
 ```bash
-ruff check . && ruff format --check .
-pytest
 streamlit run app.py
 ```
+
+| Service | URL |
+|---|---|
+| Streamlit app | http://localhost:8501 |
 
 `python -m churn tables` prints the two results tables above from
 `reports/metrics.json`. A test checks that this README holds them unchanged.
 All random steps use the seed in `config.yaml` (42), and `metrics.json` is
 rounded to 6 decimals, so a rerun on the same machine gives the same file.
-Another platform may differ in the last decimals. The costs, the split, the folds and the
-rule tree settings are in `config.yaml` too.
+Another platform may differ in the last decimals.
 
 The exploration notebook, [`notebooks/exploration.ipynb`](notebooks/exploration.ipynb),
 is a short tour of the data that calls the package.
+
+## Configuration
+
+Everything a run depends on is in [`config.yaml`](config.yaml).
+
+| Setting | Purpose |
+|---|---|
+| `seed` | One seed for the split, the folds, the models and K-Means (42) |
+| `test_size`, `n_folds` | The 25% test set and the 5 CV folds |
+| `costs.offer_cost` | Cost of one retention offer (50 USD, an assumption) |
+| `costs.value_lost` | Value lost when a churner leaves (900 USD, an assumption) |
+| `costs.save_rate` | Share of contacted churners an offer keeps (0.30, an assumption) |
+| `gains_at`, `call_budget` | The contact shares and the 500-call budget reported for lift |
+| `rules` | Depth, leaf size and churn-rate cut-off of the rule tree |
+| `segments` | The range of k tried by K-Means |
+
+No secrets or API keys are needed.
+
+## Verification
+
+```bash
+ruff check . && ruff format --check .
+pytest
+```
+
+The 52 tests need no service and run in about 5 seconds. They cover the
+merge (no lost or duplicated customer, refusal on a missing or duplicated
+key), the leakage guard (each leaky column refused), each kind of quality
+failure, the metrics and their shapes, segments, error analysis, and the
+README tables against `reports/metrics.json`. GitHub Actions runs the same
+lint and tests, then `python -m churn run`, on every push and pull request.
 
 ## Layout
 
@@ -431,8 +478,8 @@ is a short tour of the data that calls the package.
 | [`reports/`](reports/) | `metrics.json`, the quality, rules, segments and errors reports, and the figures |
 | [`tests/`](tests/) | pytest tests for the merge, the leakage guard, the quality rules, the metrics and the README tables |
 | [`notebooks/`](notebooks/) | The exploration notebook |
-| [`docs/`](docs/) | The architecture diagram |
-| [`assets/`](assets/) | The logo and the screenshots |
+| [`docs/`](docs/) | The architecture diagram (SVG) and its animation (GIF) |
+| [`assets/`](assets/) | The logo, the scenario GIF, the screenshots, and the sources of both GIFs in `assets/src/` |
 | [`scripts/`](scripts/) | The screenshot script |
 | `config.yaml` | Seed, split, costs, rule tree and segment settings |
 | `pyproject.toml`, `uv.lock` | Pinned dependencies, and the full lock for uv |
