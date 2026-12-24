@@ -20,6 +20,7 @@
   },
   "cv": {
     "majority": {
+      "threshold": 0.01,
       "roc_auc": {
         "mean": 0.5,
         "std": 0.0
@@ -31,9 +32,22 @@
       "brier": {
         "mean": 0.2654296035090737,
         "std": 0.0003807881660359627
+      },
+      "precision": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "recall": {
+        "mean": 0.0,
+        "std": 0.0
+      },
+      "contacted_share": {
+        "mean": 0.0,
+        "std": 0.0
       }
     },
     "logistic_regression": {
+      "threshold": 0.17,
       "roc_auc": {
         "mean": 0.857411585621518,
         "std": 0.015729714227418035
@@ -45,9 +59,22 @@
       "brier": {
         "mean": 0.13060232745973557,
         "std": 0.00675685662922251
+      },
+      "precision": {
+        "mean": 0.46998977389189395,
+        "std": 0.011976919895473689
+      },
+      "recall": {
+        "mean": 0.8972623284189121,
+        "std": 0.018607262312895067
+      },
+      "contacted_share": {
+        "mean": 0.5068162108311116,
+        "std": 0.006964117669587621
       }
     },
     "random_forest": {
+      "threshold": 0.21,
       "roc_auc": {
         "mean": 0.8559591343508091,
         "std": 0.016227499414502904
@@ -59,9 +86,22 @@
       "brier": {
         "mean": 0.13140114426278543,
         "std": 0.006827918322898804
+      },
+      "precision": {
+        "mean": 0.4918938490758289,
+        "std": 0.016301946531860467
+      },
+      "recall": {
+        "mean": 0.8772826639552619,
+        "std": 0.024214745910055308
+      },
+      "contacted_share": {
+        "mean": 0.47368140964995264,
+        "std": 0.016386119762517675
       }
     },
     "lightgbm": {
+      "threshold": 0.16,
       "roc_auc": {
         "mean": 0.8590598221164681,
         "std": 0.017253335640032817
@@ -73,6 +113,18 @@
       "brier": {
         "mean": 0.13151975129847612,
         "std": 0.008962439361221932
+      },
+      "precision": {
+        "mean": 0.4827353557172177,
+        "std": 0.012367994177248896
+      },
+      "recall": {
+        "mean": 0.893685815963396,
+        "std": 0.027148860918288387
+      },
+      "contacted_share": {
+        "mean": 0.4914790645337003,
+        "std": 0.013327588626737417
       }
     }
   },
@@ -80,22 +132,61 @@
     "majority": {
       "roc_auc": 0.5,
       "pr_auc": 0.26519023282226006,
-      "brier": 0.26519023282226006
+      "brier": 0.26519023282226006,
+      "precision": 0.0,
+      "recall": 0.0,
+      "contacted_share": 0.0,
+      "profit_per_customer": 0.0
     },
     "logistic_regression": {
       "roc_auc": 0.8550913622087115,
       "pr_auc": 0.649955629350309,
-      "brier": 0.13313858245301496
+      "brier": 0.13313858245301496,
+      "precision": 0.46674182638105977,
+      "recall": 0.8865096359743041,
+      "contacted_share": 0.5036910846110164,
+      "profit_per_customer": 38.290743895513906
     },
     "random_forest": {
       "roc_auc": 0.8518942640882479,
       "pr_auc": 0.6586807240009579,
-      "brier": 0.13340306781867162
+      "brier": 0.13340306781867162,
+      "precision": 0.48568019093078757,
+      "recall": 0.8715203426124197,
+      "contacted_share": 0.47586598523566154,
+      "profit_per_customer": 38.60874503123225
     },
     "lightgbm": {
       "roc_auc": 0.8590116134754706,
       "pr_auc": 0.6680427493172996,
-      "brier": 0.13163627645331838
+      "brier": 0.13163627645331838,
+      "precision": 0.47856315179606024,
+      "recall": 0.8843683083511777,
+      "contacted_share": 0.4900624645088018,
+      "profit_per_customer": 38.81885292447472
+    }
+  },
+  "selected": {
+    "model": "logistic_regression",
+    "rule": "best mean CV PR-AUC; a simpler model within one std of it is preferred",
+    "threshold": 0.17,
+    "costs": {
+      "offer_cost": 50,
+      "value_lost": 900,
+      "save_rate": 0.3
+    },
+    "profit_contact_all_test": 21.601362862010223,
+    "gains_test": {
+      "0.10": 0.2762312633832976,
+      "0.20": 0.5139186295503212,
+      "0.30": 0.6788008565310493
+    },
+    "call_budget": {
+      "calls": 500,
+      "customers": 7043,
+      "share": 0.07099247479767144,
+      "churners_caught_test": 0.20556745182012848,
+      "precision_test": 0.768
     }
   },
   "segments": {

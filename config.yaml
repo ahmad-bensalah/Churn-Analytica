@@ -6,3 +6,17 @@ n_folds: 5
 segments:
   k_min: 2
   k_max: 8
+
+# Cost model for the decision threshold. These are assumptions, not real
+# business figures: change them to match a real retention budget.
+costs:
+  offer_cost: 50    # USD per contacted customer (discount plus call time)
+  value_lost: 900   # USD lost when a churner leaves: about 12 months of the
+                    # average churner's bill (74.44 USD a month in this data)
+  save_rate: 0.30   # share of contacted churners the offer keeps
+
+# Lift and gains: the share of customers contacted.
+gains_at: [0.10, 0.20, 0.30]
+
+# The opening story of the README: a manager who can make this many calls.
+call_budget: 500
