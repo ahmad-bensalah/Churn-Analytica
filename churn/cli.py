@@ -16,7 +16,18 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--config", default="config.yaml")
     p_run.add_argument("--reports", default="reports")
     p_run.add_argument("--artifacts", default="artifacts")
+    p_tab = sub.add_parser("tables", help="Print the README results tables")
+    p_tab.add_argument("--reports", default="reports")
     args = parser.parse_args(argv)
+
+    if args.command == "tables":
+        import json
+        from pathlib import Path
+
+        from churn.report import tables
+
+        print(tables(json.loads((Path(args.reports) / "metrics.json").read_text())))
+        return 0
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
     if args.command == "run":

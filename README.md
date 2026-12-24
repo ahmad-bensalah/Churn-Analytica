@@ -1,299 +1,458 @@
-# Churn Analytica
+<p align="center">
+  <img src="assets/logo.svg" alt="Churn Analytica logo: a ring of blue customer dots with one orange dot leaving through a gap along a dashed line" width="168">
+</p>
 
-## Analyse et Prédiction du Churn Télécom — Pipeline End-to-End
+<h1 align="center">Churn Analytica</h1>
 
-Ce projet constitue une analyse complète du churn client dans le secteur des télécommunications. Il couvre l'intégralité du cycle de vie d'un projet de data science : ingestion de données multi-sources, prétraitement rigoureux, analyse statistique descriptive, segmentation non-supervisée par clustering, extraction de règles métier interprétables, et modélisation supervisée déployée dans une application interactive.
+<p align="center">
+  Which telecom customers are about to leave, why, and who is worth a call:<br>
+  a tested, reproducible churn pipeline on the IBM Telco data.
+</p>
 
----
+<p align="center">
+  <img src="https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12">
+  <img src="https://img.shields.io/badge/scikit--learn-1.10-F7931E?logo=scikitlearn&logoColor=white" alt="scikit-learn 1.10">
+  <img src="https://img.shields.io/badge/LightGBM-4.7-2F855A" alt="LightGBM 4.7">
+  <img src="https://img.shields.io/badge/SHAP-0.54-6B46C1" alt="SHAP 0.54">
+  <img src="https://img.shields.io/badge/Streamlit-1.69-FF4B4B?logo=streamlit&logoColor=white" alt="Streamlit 1.69">
+  <a href="https://github.com/ahmad-bensalah/Churn-Analytica/actions/workflows/ci.yml"><img src="https://github.com/ahmad-bensalah/Churn-Analytica/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/tests-52-2F855A?logo=pytest&logoColor=white" alt="52 tests">
+</p>
 
-## Contexte et Objectifs
+<p align="center">
+  <a href="#500-calls">Scenario</a>
+  ·
+  <a href="#architecture">Architecture</a>
+  ·
+  <a href="#data-and-quality">Data</a>
+  ·
+  <a href="#models-and-evaluation">Models</a>
+  ·
+  <a href="#segments-and-actions">Segments</a>
+  ·
+  <a href="#where-the-model-fails">Failures</a>
+  ·
+  <a href="#local-setup">Local setup</a>
+  ·
+  <a href="#limits">Limits</a>
+</p>
 
-Le churn désigne la résiliation volontaire d'un abonnement par un client. Dans le secteur télécom, retenir un client existant coûte significativement moins cher qu'en acquérir un nouveau. Ce projet vise deux objectifs distincts et complémentaires :
+<br>
 
-- **Prédire** la probabilité de départ pour chaque client à partir de ses attributs comportementaux et contractuels.
-- **Prescrire** des actions de rétention personnalisées selon le segment auquel appartient chaque client.
+A telecom company has 7,043 customers and loses about one in four. Churn
+Analytica joins its five customer files, checks them, keeps out every column
+that gives the answer away, and scores each customer's risk of leaving. It
+then says why, which group the customer belongs to, and what to offer. One
+command, `python -m churn run`, rebuilds every number on this page.
 
----
+## 500 calls
 
-## Dataset
+A retention manager can make 500 calls this month, out of 7,043 customers.
+That is 7.1% of the base. Calling 500 customers at random would reach
+churners at the base rate, 26.5%.
 
-Le jeu de données est le Telco Customer Churn dataset, réparti en cinq fichiers CSV correspondant à cinq domaines fonctionnels distincts.
+The model ranks customers by risk instead. On the test set, which it never
+saw in training, the riskiest 7.1% of customers include **20.6%** of all
+churners, and **76.8%** of the customers in that group did leave. Contacting
+the riskiest 20% catches **51.4%** of churners.
 
-| Fichier | Contenu | Clé de jointure |
-|---|---|---|
-| `Telecom_Demographie.csv` | Âge, genre, situation familiale | `CustomerID` |
-| `Telecom_Localisation.csv` | Ville, code postal, coordonnées GPS | `CustomerID` |
-| `Telecom_Services.csv` | Abonnements internet, téléphone, services optionnels | `CustomerID` |
-| `Telecom_Statut.csv` | Churn Value, Churn Reason, CLTV, Tenure Months | `CustomerID` |
-| `Telecom_Population.csv` | Population par code postal | `Zip Code` |
+With no call limit, the cost model in `config.yaml` says to contact everyone
+above a score of 0.17. That is half the customers, and it catches 88.7% of
+churners on the test set. The two answers are both right: the first is for a
+fixed budget, the second for a budget set by the expected return.
 
-Après fusion : **7 043 clients**, **35 variables**, **0 doublon**. Taux de churn : 26.5 %.
+## At a glance
 
----
+- **Data**: IBM Telco, 7,043 customers in 5 CSV files, 26.5% churn. 43
+  quality checks pass, 2 warn, 0 fail.
+- **Leakage**: 6 columns are excluded because they are known only after the
+  customer leaves or come from the target. A test fails if one reaches the
+  model.
+- **Models**: a majority-class baseline, logistic regression, Random Forest
+  and LightGBM, compared with 5-fold stratified CV on the training set. The
+  three trained models score 0.856 to 0.859 ROC-AUC in CV: no real gap.
+- **Choice**: logistic regression. It has the best mean CV PR-AUC (0.682),
+  and the rule prefers the simplest model when the folds cannot separate
+  them.
+- **Threshold**: 0.17, chosen on out-of-fold scores to maximise expected
+  value with the costs in `config.yaml`.
+- **Segments**: 3 K-Means segments, from 1.0% to 42.6% churn on the test set,
+  each with one retention action.
+- **Failures**: the model misses 53 of 467 test churners (11.3%), mostly on
+  one- and two-year contracts.
+- **App**: a Streamlit page per customer (risk, reasons, segment, action) and
+  a page to move the threshold and see the cost.
 
-## Structure du Pipeline
+## Architecture
 
-Le pipeline se décompose en dix étapes séquentielles, chacune alimentant la suivante.
+<p align="center">
+  <img src="docs/architecture.svg" alt="Pipeline diagram. Five CSV files in data/ go to io.py, which joins them on CustomerID and adds population by zip code, then to quality.py, which checks keys, types, ranges, allowed values and outliers and stops on a failure, then to features.py, which applies the leakage guard and builds 22 features, then to a stratified split: 5,282 training and 1,761 test customers. On the training set only, 5-fold cross-validation compares the majority class, logistic regression, Random Forest and LightGBM; out-of-fold scores and the costs in config.yaml give the threshold; the selection picks the best mean PR-AUC and prefers a simpler model within one standard deviation. The test set is used once, by evaluate.py for ROC-AUC, PR-AUC, Brier, precision, recall, calibration and gains, and by errors.py for missed churners by contract, tenure and segment. explain.py computes SHAP values and IF-THEN rules from a depth-4 tree checked on the test set; segments.py runs K-Means on tenure, bill, add-ons and contract length with k chosen by silhouette. Results go to reports/ (metrics.json, markdown reports, figures) and artifacts/ (fitted model, explainer, segments, test scores). The Streamlit app reads artifacts/ through churn/service.py. One command, python -m churn run, runs every step, and CI runs ruff, the tests and this command on each pull request." width="900">
+</p>
 
-```
-1. Fusion des 5 sources CSV
-         |
-2. Exploration initiale (types, NaN, distribution cible)
-         |
-3. Pretraitement & Feature Engineering
-         |
-4. Feature Selection (MI, RF Importance, Pearson, Cramér)
-         |
-5. Analyse Descriptive (Boxplots, Skewness, Lorenz, Gini)
-         |
-6. Questions Metier (4 analyses ciblées)
-         |
-7. Clustering non-supervisé (K-Means + ACP)
-         |
-8. Arbres de décision & Règles IF-THEN
-         |
-9. Modélisation supervisée (LR, RF, Gradient Boosting)
-         |
-10. Déploiement — Application Streamlit
-```
+The pipeline is a Python package, `churn/`, with one module per step. The
+split comes early, and everything after it respects one rule: **decisions are
+made on the training set, and the test set is read once, at the end.** The
+threshold, the model choice, the rule tree and the segments are all fitted on
+the 5,282 training customers. The 1,761 test customers only score them.
 
----
-
-## Étapes Détaillées
-
-### Étape 1 — Fusion des Sources
-
-Les cinq fichiers sont fusionnés progressivement sur `CustomerID`. La table Population fait l'objet d'une agrégation préalable par `Zip Code` pour éviter une jointure de type Many-to-Many. Une vérification de qualité garantit l'unicité de chaque `CustomerID` dans la table finale.
-
-```python
-df_pop_clean = df_pop.groupby('Zip Code', as_index=False)['Population'].mean()
-df = df_demo.merge(df_loc, on='CustomerID')
-           .merge(df_svc, on='CustomerID')
-           .merge(df_stat, on='CustomerID')
-           .merge(df_pop_clean, on='Zip Code', how='left')
-```
-
-### Étape 2 — Exploration Initiale
-
-Trois points d'attention identifiés :
-
-1. **Déséquilibre de classes** : 26.5 % de churners contre 73.5 % de fidèles, ce qui impose l'usage de métriques adaptées (AUC-ROC, F1, Recall) plutôt que l'accuracy simple.
-2. **Churn Reason vide pour les clients fidèles** : absence normale par construction, non traitée comme une valeur manquante.
-3. **Total Charges au format texte** : des espaces vides existent pour les clients dont l'ancienneté est nulle. Correction par conversion forcée puis imputation `Monthly Charges × Tenure Months`.
-
-### Étape 3 — Prétraitement et Feature Engineering
-
-**Variables supprimées (9)** :
-
-| Variable | Motif |
+| Module | Role |
 |---|---|
-| `CustomerID` | Identifiant unique, aucune information prédictive |
-| `Churn Label`, `Churn Score`, `Churn Reason` | Data leakage : disponibles uniquement après le churn |
-| `CLTV Category` | Discrétisation redondante de `CLTV` |
-| `Count`, `Country` | Constantes (variance nulle) |
-| `Lat Long` | Redondant avec `Latitude` et `Longitude` séparées |
+| `io.py` | Load the 5 CSV files and join them, refusing any lost or duplicated customer |
+| `quality.py` | The checks below, and the cleaning rules |
+| `features.py` | The feature list, the leaky and dropped columns with their reasons, the guard |
+| `models.py` | The four models, each a scikit-learn pipeline |
+| `evaluate.py` | Cross-validation, metrics, the cost model, gains, the selection rule |
+| `explain.py` | SHAP values and the decision-tree rules |
+| `segments.py` | K-Means, silhouette, plain-word profiles and actions |
+| `errors.py` | Missed churners by group |
+| `pipeline.py` | The end-to-end run behind `python -m churn run` |
 
-**Variables créées (3)** :
+## Data and quality
 
-| Variable | Construction | Intérêt |
+The data is the public IBM Telco customer churn sample: 7,043 customers in
+California, split over five files. The files had French names in an earlier
+version of this repo; they are renamed to English. The columns are
+unchanged.
+
+| File | Contents | Key |
 |---|---|---|
-| `Tenure Group` | Découpage en 4 tranches : 0-1 an, 1-2 ans, 2-4 ans, 4-6 ans | Capture l'effet cycle de vie client |
-| `Charge Group` | Découpage en 4 niveaux : <35$, 35-60$, 60-90$, >90$ | Segmentation par niveau de prix |
-| `N Services` | Compte des 6 services optionnels souscrits (0 à 6) | Mesure quantitative de l'engagement |
+| `Telecom_Demographics.csv` | Gender, senior citizen, partner, dependents | `CustomerID` |
+| `Telecom_Location.csv` | City, zip code, latitude, longitude | `CustomerID` |
+| `Telecom_Services.csv` | Tenure, phone and internet services, contract, billing, charges | `CustomerID` |
+| `Telecom_Status.csv` | Churn label and value, churn score, CLTV, churn reason | `CustomerID` |
+| `Telecom_Population.csv` | Population by zip code | `Zip Code` |
 
-### Étape 4 — Feature Selection
+Before any model is trained, `quality.py` runs 45 checks and writes
+[`reports/quality.md`](reports/quality.md). A failed check stops the run.
+On this data, 43 pass, 2 warn and 0 fail.
 
-Deux méthodes complémentaires sont appliquées en parallèle. Une variable est retenue si elle satisfait au moins l'un des deux critères.
+- **Keys and joins.** `CustomerID` is unique in each of the four customer
+  files, and all four hold the same 7,043 customers. The merged table has
+  7,043 rows: no customer is lost and none is duplicated.
+- **Population (warning).** The population file is not one row per zip code.
+  It has 7,043 rows, and 1,619 of the 1,652 zip codes carry more than one
+  population, up to five different values. A plain join would multiply rows.
+  The pipeline joins the median per zip code and keeps `Population` out of
+  the model, because a value that changes from row to row for the same place
+  cannot be trusted.
+- **Total Charges blanks.** `Total Charges` is read as text because 11 rows
+  are blank. All 11 customers have a tenure of 0 months: they have not been
+  billed yet. Their total is set to 0, not imputed, because 0 is the true
+  value.
+- **Churn Reason** is empty for the 5,174 customers who stayed, and filled
+  for every churner. That is expected, and it is one of the reasons the
+  column leaks.
+- **Types, allowed values and ranges.** Every category holds only its known
+  values, tenure is 0 to 72 months, monthly charges 18.25 to 118.75 USD, and
+  the coordinates fall inside California.
+- **Consistency.** Every customer without internet has "No internet service"
+  on all six add-ons, and every customer without phone service has "No phone
+  service" on multiple lines. 27 rows have a `Total Charges` more than 25%
+  away from monthly charges times tenure (warning). The median gap is 2.0%,
+  which fits prices that change over a contract, so the rows are kept.
+- **Outliers.** No tenure or charge value is beyond 1.5 times the
+  interquartile range. Population has 124 such values, up to 79,000, another
+  reason to leave it out.
 
-**Mutual Information** (seuil MI > 0.02) : mesure la dépendance statistique entre chaque variable et la cible, y compris les relations non-linéaires. Formellement :
+### Excluded columns
 
-```
-I(X ; Y) = H(X) - H(X|Y) = sum_x sum_y p(x,y) * log[ p(x,y) / (p(x)*p(y)) ]
-```
+These columns are known only after a customer leaves, or are built from the
+target. A model trained on them would look excellent and be useless on a
+customer who has not left yet. `assert_no_leakage` raises an error if any of
+them, or the target, reaches the features, and a test checks each one.
 
-**Random Forest Importance** (seuil > 0.01) : contribution moyenne à la réduction d'impureté de Gini sur l'ensemble des arbres. Capture les interactions entre variables.
+| Column | Why it is excluded |
+|---|---|
+| `Churn Label` | The target itself, as Yes/No. |
+| `Churn Reason` | Filled in only after a customer leaves: empty for every customer who stayed. |
+| `Churn Score` | Output of IBM's own churn model. Every churner scores 65 or more and no customer who stayed scores above 80, so it nearly gives the answer. |
+| `Churn Score Category` | A binned copy of Churn Score. |
+| `CLTV` | Customer lifetime value from an undocumented vendor formula, computed at an unknown date. A lifetime value can use how long the customer actually stayed, so it cannot be shown to be free of the outcome. |
+| `CLTV Category` | A binned copy of CLTV. |
 
-Pour les variables numériques, la **corrélation de Pearson** est calculée. Pour les variables catégorielles, le **V de Cramér** (basé sur le chi-deux normalisé) est utilisé.
+`CLTV` is the judgment call. It may be harmless, but nothing in the data
+documentation shows when or how it was computed, so it stays out of the
+model and out of the segments.
 
-Résultats principaux :
+Other columns are dropped because they add nothing: `CustomerID`, `Count`
+(always 1), `Country` and `State` (always the same), `City` and `Zip Code`
+(1,129 and 1,652 values: too sparse, and latitude and longitude carry the
+location), `Lat Long` (a text copy of latitude and longitude) and
+`Population` (see above).
 
-| Variable | MI Score | RF Importance | Pearson / Cramér |
-|---|---|---|---|
-| Contract | Élevé | Élevé | V = 0.410 (fort) |
-| Tenure Months | Élevé | Élevé | r = -0.352 (modéré négatif) |
-| Monthly Charges | Modéré | Modéré | r = +0.193 (faible positif) |
-| Online Security | Modéré | Modéré | V = 0.340 (fort) |
-| Dependents | Modéré | Faible | V significatif |
+The model uses 22 features: tenure, monthly and total charges, latitude,
+longitude, the 15 service and demographic columns, contract and payment
+method, and `N Services`, the number of optional add-ons a customer has.
 
-### Étape 5 — Analyse Descriptive
+## Models and evaluation
 
-Les distributions des variables numériques sont analysées selon quatre angles :
+The data is split once, stratified on churn: 5,282 customers for training and
+1,761 for testing, both at 26.5% churn. On the training set, each model goes
+through 5-fold stratified cross-validation. Every training customer gets an
+out-of-fold score, predicted by a model that never saw that customer.
 
-- **Boxplots comparatifs** Churners vs Fidèles : les churners présentent une ancienneté médiane plus faible, des charges mensuelles plus élevées, et un CLTV plus faible.
-- **Skewness et Kurtosis** : Total Charges affiche une asymétrie positive (skewness > 1), ce qui signifie que quelques clients très anciens tirent la moyenne vers le haut.
-- **Coefficient de variation** : CLTV (CV ≈ 99 %) est beaucoup plus hétérogène que Monthly Charges (CV ≈ 27 %), justifiant la standardisation avant le clustering.
-- **Courbes de Lorenz et indice de Gini** : un Gini élevé sur CLTV confirme qu'une minorité de clients génère la majorité de la valeur.
+The baselines come first. The majority class predicts that nobody leaves; it
+sets the floor (PR-AUC equal to the churn rate). Logistic regression is the
+simple model the others must beat. Random Forest and LightGBM are the two
+tree ensembles. No model uses class weights: the probabilities stay
+calibrated, and the imbalance is handled by the threshold.
 
-```python
-Gini = 1 - 2 * integral_0_1 L(p) dp
-```
+**Cross-validation on the training set**, mean ± standard deviation over the
+5 folds. Precision and recall are at each model's own cost-based threshold.
+The best value in each column is in bold.
 
-### Étape 6 — Questions Métier
+| Model | ROC-AUC | PR-AUC | Brier | Threshold | Precision | Recall |
+|---|---|---|---|---|---|---|
+| Majority class (baseline) | 0.500 ± 0.000 | 0.265 ± 0.000 | 0.265 ± 0.000 | n/a | n/a | n/a |
+| Logistic regression (baseline) | 0.857 ± 0.016 | **0.682 ± 0.042** | **0.131 ± 0.007** | 0.17 | 0.470 ± 0.012 | **0.897 ± 0.019** |
+| Random Forest | 0.856 ± 0.016 | 0.678 ± 0.044 | 0.131 ± 0.007 | 0.21 | **0.492 ± 0.016** | 0.877 ± 0.024 |
+| LightGBM | **0.859 ± 0.017** | 0.681 ± 0.046 | 0.132 ± 0.009 | 0.16 | 0.483 ± 0.012 | 0.894 ± 0.027 |
 
-Quatre questions analytiques sont adressées directement :
+**Test set**, read once, at the threshold chosen in cross-validation.
 
-**Q1 — Facteurs d'influence** : d'après la RF Importance, Contract, Tenure Months, Monthly Charges, CLTV et N Services sont les cinq facteurs les plus déterminants.
+| Model | ROC-AUC | PR-AUC | Brier | Precision | Recall | Net value per customer |
+|---|---|---|---|---|---|---|
+| Majority class (baseline) | 0.500 | 0.265 | 0.265 | n/a | n/a | 0.00 USD |
+| Logistic regression (baseline) | 0.855 | 0.650 | 0.133 | 0.467 | **0.887** | 38.29 USD |
+| Random Forest | 0.852 | 0.659 | 0.133 | **0.486** | 0.872 | 38.61 USD |
+| LightGBM | **0.859** | **0.668** | **0.132** | 0.479 | 0.884 | **38.82 USD** |
 
-**Q2 — Impact du contrat** : taux de churn de l'ordre de 43 % pour le contrat Mois-à-Mois, contre 11 % pour le contrat annuel et moins de 3 % pour le contrat bi-annuel.
+The honest reading: **the three trained models are equal within the noise.**
+The gaps between them are smaller than one fold-to-fold standard deviation.
+The tree ensembles do not find much that a linear model misses on these 22
+columns.
 
-**Q3 — Services protecteurs** : Online Security et Tech Support réduisent le taux de churn de plusieurs points de pourcentage. Les clients sans ces services churne significativement plus.
+**Which model.** The rule was fixed before the test set was read: take the
+best mean CV PR-AUC, then prefer a simpler model if its PR-AUC is within one
+standard deviation of the best. Logistic regression has the best CV PR-AUC
+anyway, so it is selected. On the test set LightGBM is slightly ahead (0.668
+vs 0.650 PR-AUC, 38.82 vs 38.29 USD per customer). Switching now would mean
+choosing on the test set, so the choice stays. PR-AUC is the selection metric
+because, with 26.5% churners, it measures how clean the top of the ranking is,
+which is what a retention team uses.
 
-**Q4 — Profil financier** : les churners sont typiquement des clients récents sur des forfaits premium, sans engagement contractuel long terme et avec un CLTV plus faible.
+**Threshold and cost.** A threshold of 0.5 has no business meaning. The cost
+model in [`config.yaml`](config.yaml) states three assumptions: an offer costs
+50 USD, a lost churner costs 900 USD (about 12 months of the average
+churner's bill, 74.44 USD a month), and an offer keeps 30% of the churners
+who get it. Contacting a customer pays off when the chance that they leave is
+above 50 / (0.30 × 900) = 18.5%. The pipeline scans thresholds from 0.01 to
+0.99 on the out-of-fold scores and keeps the one with the highest expected
+value: 0.17.
 
-### Étape 7 — Clustering K-Means + ACP
+<p align="center">
+  <img src="reports/figures/profit_curve.png" alt="Expected value per customer against the decision threshold for logistic regression, on out-of-fold training scores. The curve rises from 26 USD at threshold 0.01 to a peak of 39.0 USD at 0.17, stays flat to about 0.25, then falls to 0 near 0.87." width="640">
+</p>
 
-**Préparation** : cinq variables numériques sélectionnées (`Tenure Months`, `Monthly Charges`, `Total Charges`, `CLTV`, `N Services`), standardisées avec `StandardScaler` (moyenne 0, écart-type 1). La standardisation est obligatoire car K-Means est sensible aux échelles via la distance euclidienne.
+On the test set, that threshold is worth 38.29 USD per customer, against
+21.60 USD for contacting everyone and 0 for contacting no one. The curve is
+flat between about 0.10 and 0.25, so the exact threshold matters less than
+the cost assumptions. The app's second page lets you change them.
 
-**Choix du K** : méthode du coude sur la courbe inertie (WCSS) pour K allant de 1 à 10. Le coude est identifié à K = 3.
+**Calibration.** A Brier score of 0.133 and the calibration plot show that
+the scores can be read as probabilities: customers scored around 0.6 leave
+about 60% of the time. That matters, because the cost model multiplies them
+by money.
 
-```
-WCSS = sum_k sum_{x in C_k} ||x - mu_k||^2
-```
+<p align="center">
+  <img src="reports/figures/calibration.png" alt="Calibration plot on the test set for logistic regression, Random Forest and LightGBM. All three curves follow the diagonal closely from 0 to 0.8, with small wiggles around 0.3 to 0.45." width="420">
+  <img src="reports/figures/gains.png" alt="Cumulative gains curve on the test set for logistic regression. The top 10% of customers by risk hold 28% of churners, the top 20% hold 51% and the top 30% hold 68%, well above the random diagonal." width="420">
+</p>
 
-**Résultats K = 3** :
+**Lift and gains.** Ranking the test customers by score, the riskiest 10%
+hold 27.6% of churners, the riskiest 20% hold 51.4%, and the riskiest 30%
+hold 67.9%.
 
-| Cluster | Nom métier | Ancienneté médiane | Taux de churn |
-|---|---|---|---|
-| 0 | Fidèles Premium | > 48 mois | < 15 % |
-| 1 | Nouveaux à Risque | < 15 mois | > 35 % |
-| 2 | Gros Consommateurs | Variable | Modéré |
+### Why a customer is at risk
 
-**Visualisation ACP** : projection sur les deux premières composantes principales (PC1 + PC2). Le cercle des corrélations révèle que PC1 est principalement associé à l'ancienneté et à la valeur (Tenure, Total Charges, CLTV), tandis que PC2 capte davantage les charges mensuelles actuelles.
+SHAP values split each score into one contribution per feature, in log-odds.
+Averaged over the test set, the largest contributions come from tenure
+(1.13), dependents (0.59), internet service (0.50), contract (0.50), monthly
+charges (0.45) and total charges (0.44).
 
-```
-Sigma * v_k = lambda_k * v_k   (décomposition spectrale de la matrice de covariance)
-loadings = vecteurs propres * sqrt(valeurs propres)
-```
+<p align="center">
+  <img src="reports/figures/shap_global.png" alt="Bar chart of mean absolute SHAP value per feature on the test set. Tenure Months is first at about 1.13, followed by Dependents, Internet Service, Contract, Monthly Charges and Total Charges between 0.44 and 0.59; Gender is last, near 0." width="560">
+</p>
 
-### Étape 8 — Arbres de Décision et Règles Métier
+Three test customers, picked by rule, show single explanations
+([`reports/figures/`](reports/figures/)):
 
-**Optimisation de la profondeur** : courbe AUC-ROC Train vs Validation Croisée 5-fold pour des profondeurs allant de 2 à 14. La profondeur optimale est identifiée à 5 (AUC-CV = 0.8388, gap Train-CV = -0.064).
+- **Caught**, 5178-LMXOP, score 0.87, left. One month of tenure (+1.63),
+  fibre optic (+0.55), no dependents (+0.41), month-to-month (+0.41).
+- **Missed**, 9420-LOJKX, score 0.168, just under 0.17, left. Fifteen months
+  of tenure (+0.90) and fibre optic (+0.55) push up, but having dependents
+  (−1.17) pulls the score under the line.
+- **Safe**, 4277-BWBML, score 0.001, stayed. 72 months of tenure (−2.07),
+  dependents (−1.17), a two-year contract (−0.85).
 
-Paramètres de régularisation : `min_samples_split=100`, `min_samples_leaf=50`, `class_weight='balanced'`.
+One caution: tenure, monthly charges and total charges are correlated (total
+is close to monthly times tenure). A linear model shares their effect, so a
+high monthly bill can show a negative contribution next to a large positive
+one for short tenure. Read these three together.
 
-**Extraction des règles IF-THEN** : parcours récursif de l'arbre (DFS). Exemple de règle principale extraite :
+### Rules a person can apply
 
-```
-SI   Contrat = Month-to-month
-AND  Dependents = No
-AND  Online Security = No
-AND  Ancienneté <= 10.5 mois
-ALORS  CHURN  (confiance : 84.9 %)
-```
+A decision tree of depth 4, with at least 100 customers per leaf, is fitted on
+the training set. Its leaves where at least half of the customers left become
+IF-THEN rules. Each rule is then checked on the test set
+([`reports/rules.md`](reports/rules.md)). Test churn is 26.5% overall.
 
-Les noms de variables techniques sont traduits en langage métier pour une exploitation directe par les équipes non-techniques.
+| Rule | Train customers | Train churn | Test customers | Test churn |
+|---|---|---|---|---|
+| Month-to-month, fibre optic, tenure ≤ 15.5 months, total charges ≤ 120 USD | 182 | 85.7% | 56 | 89.3% |
+| Month-to-month, fibre optic, tenure ≤ 15.5 months, total charges > 120 USD | 597 | 65.0% | 201 | 61.2% |
+| Month-to-month, not fibre optic, no tech support, tenure ≤ 3.5 months | 237 | 55.7% | 67 | 59.7% |
 
-### Étape 9 — Modélisation Supervisée
+All three hold on the test set, within 4 points of their training rate.
 
-**Trois modèles** évalués en validation croisée stratifiée 5-fold :
+## Segments and actions
 
-```python
-cv_strategy = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
-```
+The segments use behaviour only: tenure, monthly charges, number of add-ons
+and contract length in months (1, 12 or 24). They are standardised, and
+K-Means is fitted on the training set for k = 2 to 8. k = 3 has the highest
+silhouette score, 0.401. With only the first three features, the silhouette
+picked k = 2. Contract length is a commitment the customer chose, so it
+belongs with the other behaviour.
 
-| Modèle | Paramètres clés | Principe |
-|---|---|---|
-| Logistic Regression | `class_weight='balanced'`, `C=1.0` | Modèle linéaire, baseline interprétable |
-| Random Forest | `n_estimators=200`, `max_depth=8`, `class_weight='balanced'` | Bagging de 200 arbres |
-| Gradient Boosting | `n_estimators=200`, `max_depth=4`, `learning_rate=0.05` | Boosting séquentiel par descente de gradient |
+| Segment | Profile | Churn (train) | Churn (test) | Action |
+|---|---|---|---|---|
+| New and uncommitted (2,720) | Median tenure 10 months, 70 USD a month, 1 add-on; 95% month-to-month | 42.5% | 42.6% | In the first year, offer a discounted 12-month contract with three months of tech support included. |
+| Loyal, high value (1,704) | Median tenure 60 months, 91 USD a month, 4 add-ons; most often two-year (44%) | 13.3% | 13.5% | Protect at renewal: a free add-on or a price lock before the contract ends. No blanket discount. |
+| Loyal, low spend (858) | Median tenure 43 months, 20 USD a month; 88% have phone only; most often two-year (61%) | 2.3% | 1.0% | No retention spend. Offer internet add-ons when the contract renews. |
 
-**Coût asymétrique des erreurs** : un faux négatif (churner non détecté) coûte significativement plus qu'un faux positif (fidèle classé churner). Le seuil de décision est optimisé pour maximiser le Recall sur la classe churn.
+Customer counts are training customers. The descriptions are generated from
+the segment medians; the actions are written by hand from those profiles,
+because choosing an offer is a business judgment, not a model output.
 
-```
-Recall = TP / (TP + FN)
-```
+<p align="center">
+  <img src="reports/figures/segments.png" alt="Left: silhouette score by k from 2 to 8, highest at k = 3 with 0.40. Right: training customers by tenure and monthly charges, coloured by segment: New and uncommitted with 42% churn at short tenure, Loyal high value with 13% churn at long tenure and high bills, Loyal low spend with 2% churn along the 20 to 25 USD band." width="900">
+</p>
 
-**Meilleur modèle** : Gradient Boosting (AUC-ROC le plus élevé des trois). Les matrices de confusion sont analysées pour quantifier les faux négatifs (churners manqués) de chaque modèle.
+## Where the model fails
 
-### Étape 10 — Déploiement Streamlit
+At the threshold of 0.17, the model misses 53 of the 467 churners in the test
+set (11.3%). The tables are in [`reports/errors.md`](reports/errors.md).
 
-Le modèle final est sérialisé et intégré dans une application Streamlit comprenant deux modules :
+1. **Churners on long contracts are almost never caught.** All 10 churners on
+   two-year contracts are missed, and 18 of 43 on one-year contracts (41.9%).
+   On month-to-month, only 25 of 414 are missed (6.0%). The contract weighs so
+   much in the score that a customer on a long contract rarely crosses 0.17.
+2. **Long-time customers who leave are missed.** In the 49 to 72 month band,
+   17 of 44 churners are missed (38.6%), against 16 of 251 (6.4%) in the
+   first year. Half of all misses (26 of 53) are in the "Loyal, high value"
+   segment.
+3. **Dependents hide churners.** 20 of the 31 churners with dependents are
+   missed (64.5%). Having dependents lowers the score by about 1.17 log-odds,
+   as the missed customer above shows.
+4. **DSL churners are harder than fibre churners.** 31 of 116 DSL churners
+   are missed (26.7%), against 16 of 321 on fibre (5.0%). DSL customers make up
+   58.5% of all misses.
+5. **The misses are not near misses.** Their mean score is about 0.10 in
+   every group, well under 0.17. Lowering the threshold a little would not
+   catch them; it would add many wasted offers first.
 
-- **Simulateur de risque** : saisie des attributs d'un client, retour de la probabilité de churn en temps réel.
-- **Moteur de recommandation** : selon le cluster K-Means du client, une offre de rétention personnalisée est proposée.
+The columns describe a contract, not what happens to the customer: no
+complaints, support calls, price changes or competitor offers. A churner who
+looks like a loyal customer on paper is invisible to any model built on these
+columns. That is a data gap, not a tuning problem.
 
----
+## Screenshots
 
-## Stack Technique
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <b>Customer risk</b><br>
+      One test customer: the score, the decision, the main SHAP reasons, the
+      segment and the suggested action.<br><br>
+      <img src="assets/screenshots/customer.png" alt="Customer risk page for customer 5178-LMXOP: churn risk 87%, decision Contact, left in the data Yes; a table and bar chart of the main SHAP reasons led by Tenure Months = 1; segment 1, New and uncommitted, with 42% churn and the suggested action of a discounted 12-month contract with three months of tech support.">
+    </td>
+    <td width="50%" valign="top">
+      <b>Threshold and cost</b><br>
+      Change the costs and the threshold, and see who is contacted and what it
+      is worth on the test set.<br><br>
+      <img src="assets/screenshots/threshold.png" alt="Threshold and cost page: offer cost 50 USD, value lost 900 USD, 30% of contacted churners kept, threshold 0.17; 887 customers contacted, 414 churners caught with 89% recall, 473 wasted offers at 47% precision, net value 67,430 USD with 53 churners missed; below, the net value curve by threshold.">
+    </td>
+  </tr>
+</table>
 
-```
-Langage          Python 3.x
-Manipulation     pandas, numpy
-Visualisation    matplotlib, seaborn
-Machine Learning sklearn (LabelEncoder, StandardScaler, KMeans, PCA,
-                          DecisionTreeClassifier, RandomForestClassifier,
-                          GradientBoostingClassifier, LogisticRegression,
-                          StratifiedKFold, cross_validate)
-Statistiques     scipy.stats (chi2_contingency, skew, kurtosis)
-Déploiement      Streamlit
-Notebook         Jupyter
-```
+Rebuild them with the app running:
+`CHROMIUM=/path/to/chrome uv run --with playwright python scripts/screenshots.py`.
 
----
+## Local setup
 
-## Paramètres Globaux
-
-Tous les paramètres déterministes sont centralisés en début de notebook pour garantir la reproductibilité complète des résultats.
-
-```python
-RANDOM_STATE = 42
-TEST_SIZE = 0.25
-N_FOLDS = 5
-```
-
----
-
-## Résultats Principaux
-
-- **Variable la plus prédictive** : le type de contrat (Contract), avec un V de Cramér de 0.410 et la RF Importance la plus élevée parmi toutes les variables.
-- **Segmentation** : trois profils clients distincts identifiés par K-Means, visuellement séparables dans la projection ACP.
-- **Règle principale** : les clients en contrat mensuel, sans dépendants, sans sécurité en ligne et avec moins de 10.5 mois d'ancienneté churne avec une confiance de 84.9 %.
-- **Modèle optimal** : Gradient Boosting, évalué sur cinq métriques complémentaires (Accuracy, AUC-ROC, F1, Recall, Precision) en validation croisée stratifiée 5-fold.
-
----
-
-## Lancer le Projet
+Python 3.12.
 
 ```bash
-# Cloner le dépôt
-git clone https://github.com/votre-utilisateur/churn-analytica.git
-cd churn-analytica
+git clone https://github.com/ahmad-bensalah/Churn-Analytica.git
+cd Churn-Analytica
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+```
 
-# Installer les dépendances
-pip install -r requirements.txt
+Run the whole pipeline. It takes about 15 seconds and writes `reports/` and
+`artifacts/`:
 
-# Lancer le notebook d'analyse
-jupyter notebook Analyse_notebook.ipynb
+```bash
+python -m churn run
+```
 
-# Lancer l'application Streamlit
+Check the code and start the app:
+
+```bash
+ruff check . && ruff format --check .
+pytest
 streamlit run app.py
 ```
 
----
+`python -m churn tables` prints the two results tables above from
+`reports/metrics.json`. A test checks that this README holds them unchanged.
+All random steps use the seed in `config.yaml` (42); a clean install
+reproduces `metrics.json` exactly. The costs, the split, the folds and the
+rule tree settings are in `config.yaml` too.
 
-## Organisation du Dépôt
+The exploration notebook, [`notebooks/exploration.ipynb`](notebooks/exploration.ipynb),
+is a short tour of the data that calls the package.
 
-```
-churn-analytica/
-|-- data/
-|   |-- Telecom_Demographie.csv
-|   |-- Telecom_Localisation.csv
-|   |-- Telecom_Services.csv
-|   |-- Telecom_Statut.csv
-|   |-- Telecom_Population.csv
-|
-|-- Analyse_notebook.ipynb 
-|-- app.py                      
-|-- requirements.txt
-|-- README.md
-```
+## Layout
+
+| Path | Contents |
+|---|---|
+| [`churn/`](churn/) | The package: io, quality, features, models, evaluate, explain, segments, errors, pipeline, the CLI and the app service |
+| [`app.py`](app.py), [`app_pages/`](app_pages/) | The Streamlit app |
+| [`data/`](data/) | The 5 IBM Telco CSV files |
+| [`reports/`](reports/) | `metrics.json`, the quality, rules, segments and errors reports, and the figures |
+| [`tests/`](tests/) | pytest tests for the merge, the leakage guard, the quality rules, the metrics and the README tables |
+| [`notebooks/`](notebooks/) | The exploration notebook |
+| [`docs/`](docs/) | The architecture diagram |
+| [`assets/`](assets/) | The logo and the screenshots |
+| [`scripts/`](scripts/) | The screenshot script |
+| `config.yaml` | Seed, split, costs, rule tree and segment settings |
+| `.github/workflows/ci.yml` | Lint, tests and a full run on each pull request |
+
+## Built with
+
+Python 3.12, pandas 3.1, scikit-learn 1.10, LightGBM 4.7, SHAP 0.54,
+matplotlib 3.11, Streamlit 1.69, pytest 9.2, ruff 0.17 and GitHub Actions.
+
+## Limits
+
+- **Public sample data.** The IBM Telco data is a fictional company's sample,
+  widely used for teaching. The results describe this sample, not a real
+  operator.
+- **No real business costs.** The offer cost, the value of a churner and the
+  share an offer keeps are assumptions in `config.yaml`. The threshold and
+  every value in USD follow from them. With real figures they would change.
+- **A snapshot, not a time series.** Each customer appears once, with a status
+  at one date. There is no way to predict churn some months ahead, or to test
+  the model on a later period. A real deployment would need dated snapshots
+  and a time-based split.
+- **The features describe the contract, not the customer's experience.** No
+  usage, complaints or support history. This limits every model here, as the
+  failure analysis shows.
+- **The retention effect is not measured.** Whether an offer keeps a customer
+  can only be learned from an experiment, such as a randomised holdout of
+  contacted customers.
+- **One fixed set of hyperparameters per model.** The models were not tuned.
+  Given how close the three are, tuning would be unlikely to change the
+  conclusion, but this is not tested.
