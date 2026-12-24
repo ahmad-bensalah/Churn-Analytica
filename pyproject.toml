@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "churn-analytica"
+version = "1.0.0"
+description = "Churn analysis and prediction on the IBM Telco customer data"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "joblib==1.6.0",
+    "lightgbm==4.7.0",
+    "matplotlib==3.11.2",
+    "numpy==2.5.5",
+    "pandas==3.1.2",
+    "pyyaml==6.0.5",
+    "scikit-learn==1.10.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "ipykernel==7.4.0",
+    "nbconvert==7.18.0",
+    "nbformat==5.11.1",
+    "pytest==9.2.0",
+    "ruff==0.17.8",
+]
+
+[tool.setuptools.packages.find]
+include = ["churn*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N"]
+ignore = ["N803", "N806"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

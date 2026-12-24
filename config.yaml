@@ -1,0 +1,8 @@
+# Settings for `python -m churn run`. Every random step uses `seed`.
+seed: 42
+test_size: 0.25
+n_folds: 5
+
+segments:
+  k_min: 2
+  k_max: 8
